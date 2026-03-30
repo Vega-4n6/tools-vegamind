@@ -1,0 +1,27 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  icon: string;
+  tag?: string;
+}
+
+const { title, description, href, icon, tag } = Astro.props;
+---
+
+<a
+  href={href}
+  class="group block bg-gray-900 border border-gray-800 rounded-xl p-5 hover:border-indigo-500 hover:bg-gray-800 transition-all duration-200"
+>
+  <div class="flex items-start gap-4">
+    <span class="text-2xl">{icon}</span>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 mb-1">
+        <h2 class="font-semibold text-white group-hover:text-indigo-400 transition-colors">{title}</h2>
+        {tag && <span class="text-xs bg-indigo-900 text-indigo-300 px-2 py-0.5 rounded-full">{tag}</span>}
+      </div>
+      <p class="text-sm text-gray-400">{description}</p>
+    </div>
+  </div>
+</a>
