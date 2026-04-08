@@ -1,0 +1,402 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Video to JPG"
+  description="Extract frames from video files as JPG images. Adjust FPS and quality, preview frames, and download as ZIP — runs entirely in your browser."
+>
+  <div class="mb-8">
+    <a href="/" class="text-sm text-gray-500 hover:text-gray-300 transition-colors">← All Tools</a>
+    <h1 class="text-2xl font-bold text-white mt-3 mb-1">Video to JPG</h1>
+    <p class="text-gray-400 text-sm">Extract frames from videos as JPG images. Runs entirely in your browser — no data is uploaded.</p>
+  </div>
+
+  <!-- Upload Area -->
+  <div id="upload-area" class="border-2 border-dashed border-gray-700 rounded-xl p-10 text-center cursor-pointer hover:border-indigo-500 transition-colors">
+    <input type="file" id="video-input" accept="video/*" class="hidden" />
+    <div class="text-4xl mb-3">🎬</div>
+    <p class="text-gray-300 font-medium mb-1">Drop a video file here or click to upload</p>
+    <p class="text-gray-500 text-sm">Supports MP4, WebM, AVI, MOV, MKV — Max 50 MB</p>
+  </div>
+
+  <!-- File Info -->
+  <div id="file-info" class="hidden mt-4 flex items-center justify-between bg-gray-900 border border-gray-700 rounded-lg px-4 py-3">
+    <div>
+      <span id="file-name" class="text-sm text-gray-300 font-medium"></span>
+      <span id="file-size" class="text-xs text-gray-500 ml-2"></span>
+    </div>
+    <button id="btn-remove" class="text-xs text-red-400 hover:text-red-300 transition-colors">Remove</button>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-panel" class="hidden mt-6 bg-gray-900 border border-gray-700 rounded-xl p-6">
+    <h2 class="text-sm font-semibold text-white mb-4">Extraction Settings</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <!-- FPS Slider -->
+      <div>
+        <label class="text-sm text-gray-300 mb-2 block">
+          Frame Rate: <span id="fps-value" class="text-indigo-400 font-medium">1</span> fps
+        </label>
+        <input type="range" id="fps-slider" min="1" max="30" value="1"
+          class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
+        <div class="flex justify-between text-xs text-gray-600 mt-1">
+          <span>1</span><span>15</span><span>30</span>
+        </div>
+      </div>
+      <!-- Quality Slider -->
+      <div>
+        <label class="text-sm text-gray-300 mb-2 block">
+          JPG Quality: <span id="quality-value" class="text-indigo-400 font-medium">90</span>%
+        </label>
+        <input type="range" id="quality-slider" min="50" max="100" value="90"
+          class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
+        <div class="flex justify-between text-xs text-gray-600 mt-1">
+          <span>50%</span><span>75%</span><span>100%</span>
+        </div>
+      </div>
+    </div>
+    <div id="frame-estimate" class="mt-4 text-xs text-gray-500"></div>
+    <button id="btn-extract"
+      class="mt-5 w-full px-4 py-2.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors">
+      Extract Frames
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div id="progress-section" class="hidden mt-6">
+    <div class="flex items-center justify-between mb-2">
+      <span id="progress-text" class="text-sm text-gray-300">Loading FFmpeg...</span>
+      <span id="progress-pct" class="text-sm text-indigo-400 font-medium">0%</span>
+    </div>
+    <div class="w-full bg-gray-800 rounded-full h-2.5">
+      <div id="progress-bar" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section" class="hidden mt-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold text-white">
+        Extracted Frames: <span id="frame-count" class="text-indigo-400">0</span>
+      </h2>
+      <button id="btn-download-zip"
+        class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors">
+        Download ZIP
+      </button>
+    </div>
+    <div id="frames-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+  </div>
+
+  <!-- Info Section -->
+  <div class="mt-10 border-t border-gray-800 pt-8 prose prose-invert prose-sm max-w-none">
+    <h2 class="text-lg font-semibold text-white mb-3">How it works</h2>
+    <p class="text-gray-400">
+      This tool uses FFmpeg compiled to WebAssembly to extract frames from your video entirely inside your browser. No video data is uploaded to any server. Select your desired frame rate (1–30 fps) and JPG quality (50–100%), then download all extracted frames as a ZIP file.
+    </p>
+    <h2 class="text-lg font-semibold text-white mt-6 mb-3">Common Use Cases</h2>
+    <ul class="text-gray-400 space-y-1 list-disc list-inside">
+      <li>Creating thumbnails from video content</li>
+      <li>Analyzing footage frame-by-frame</li>
+      <li>Extracting reference images for design work</li>
+      <li>Preparing image sequences for animations or presentations</li>
+    </ul>
+  </div>
+</Layout>
+
+<script>
+  // --- Dynamic imports for FFmpeg & JSZip via CDN ---
+  let FFmpeg: any;
+  let fetchFile: any;
+  let JSZip: any;
+  let ffmpeg: any;
+  let ffmpegLoaded = false;
+
+  async function loadDeps() {
+    if (!FFmpeg) {
+      const ffmpegModule = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/+esm');
+      const utilModule = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/+esm');
+      FFmpeg = ffmpegModule.FFmpeg;
+      fetchFile = utilModule.fetchFile;
+    }
+    if (!JSZip) {
+      const mod = await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+      JSZip = mod.default;
+    }
+  }
+
+  async function loadFFmpeg(onProgress: (p: number) => void) {
+    if (ffmpegLoaded) return;
+    await loadDeps();
+    ffmpeg = new FFmpeg();
+    ffmpeg.on('progress', ({ progress }: { progress: number }) => {
+      onProgress(Math.min(progress, 1));
+    });
+    const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+    await ffmpeg.load({
+      coreURL: `${baseURL}/ffmpeg-core.js`,
+      wasmURL: `${baseURL}/ffmpeg-core.wasm`,
+    });
+    ffmpegLoaded = true;
+  }
+
+  // --- DOM refs ---
+  const uploadArea = document.getElementById('upload-area') as HTMLDivElement;
+  const videoInput = document.getElementById('video-input') as HTMLInputElement;
+  const fileInfo = document.getElementById('file-info') as HTMLDivElement;
+  const fileName = document.getElementById('file-name') as HTMLSpanElement;
+  const fileSize = document.getElementById('file-size') as HTMLSpanElement;
+  const btnRemove = document.getElementById('btn-remove') as HTMLButtonElement;
+  const settingsPanel = document.getElementById('settings-panel') as HTMLDivElement;
+  const fpsSlider = document.getElementById('fps-slider') as HTMLInputElement;
+  const fpsValue = document.getElementById('fps-value') as HTMLSpanElement;
+  const qualitySlider = document.getElementById('quality-slider') as HTMLInputElement;
+  const qualityValue = document.getElementById('quality-value') as HTMLSpanElement;
+  const frameEstimate = document.getElementById('frame-estimate') as HTMLDivElement;
+  const btnExtract = document.getElementById('btn-extract') as HTMLButtonElement;
+  const progressSection = document.getElementById('progress-section') as HTMLDivElement;
+  const progressText = document.getElementById('progress-text') as HTMLSpanElement;
+  const progressPct = document.getElementById('progress-pct') as HTMLSpanElement;
+  const progressBar = document.getElementById('progress-bar') as HTMLDivElement;
+  const resultsSection = document.getElementById('results-section') as HTMLDivElement;
+  const frameCount = document.getElementById('frame-count') as HTMLSpanElement;
+  const btnDownloadZip = document.getElementById('btn-download-zip') as HTMLButtonElement;
+  const framesGrid = document.getElementById('frames-grid') as HTMLDivElement;
+
+  const MAX_SIZE = 50 * 1024 * 1024; // 50 MB
+  let selectedFile: File | null = null;
+  let videoDuration = 0;
+  let extractedFrames: { name: string; blob: Blob; url: string }[] = [];
+
+  // --- File handling ---
+  uploadArea.addEventListener('click', () => videoInput.click());
+  uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('border-indigo-500'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('border-indigo-500'));
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('border-indigo-500');
+    const file = e.dataTransfer?.files[0];
+    if (file) handleFile(file);
+  });
+  videoInput.addEventListener('change', () => {
+    const file = videoInput.files?.[0];
+    if (file) handleFile(file);
+  });
+
+  function handleFile(file: File) {
+    if (file.size > MAX_SIZE) {
+      alert(`File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum is 50 MB.`);
+      return;
+    }
+    if (!file.type.startsWith('video/') && !file.name.match(/\.(mp4|webm|avi|mov|mkv|flv|wmv|m4v|3gp)$/i)) {
+      alert('Please select a valid video file.');
+      return;
+    }
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSize.textContent = `(${(file.size / 1024 / 1024).toFixed(1)} MB)`;
+    fileInfo.classList.remove('hidden');
+    settingsPanel.classList.remove('hidden');
+    resultsSection.classList.add('hidden');
+    framesGrid.innerHTML = '';
+    extractedFrames = [];
+
+    // Get video duration
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      videoDuration = video.duration;
+      updateEstimate();
+      URL.revokeObjectURL(video.src);
+    };
+    video.src = URL.createObjectURL(file);
+  }
+
+  btnRemove.addEventListener('click', () => {
+    selectedFile = null;
+    videoDuration = 0;
+    videoInput.value = '';
+    fileInfo.classList.add('hidden');
+    settingsPanel.classList.add('hidden');
+    progressSection.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    framesGrid.innerHTML = '';
+    extractedFrames.forEach(f => URL.revokeObjectURL(f.url));
+    extractedFrames = [];
+  });
+
+  // --- Sliders ---
+  fpsSlider.addEventListener('input', () => {
+    fpsValue.textContent = fpsSlider.value;
+    updateEstimate();
+  });
+  qualitySlider.addEventListener('input', () => {
+    qualityValue.textContent = qualitySlider.value;
+  });
+
+  function updateEstimate() {
+    if (videoDuration > 0) {
+      const fps = parseInt(fpsSlider.value);
+      const est = Math.ceil(videoDuration * fps);
+      frameEstimate.textContent = `Estimated frames: ~${est} (video duration: ${videoDuration.toFixed(1)}s)`;
+    }
+  }
+
+  // --- Extraction ---
+  btnExtract.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    const fps = parseInt(fpsSlider.value);
+    const quality = parseInt(qualitySlider.value);
+
+    // Clean up previous results
+    extractedFrames.forEach(f => URL.revokeObjectURL(f.url));
+    extractedFrames = [];
+    framesGrid.innerHTML = '';
+    resultsSection.classList.add('hidden');
+
+    // Show progress
+    progressSection.classList.remove('hidden');
+    btnExtract.disabled = true;
+    btnExtract.textContent = 'Extracting...';
+    btnExtract.classList.add('opacity-50', 'cursor-not-allowed');
+
+    try {
+      // Load FFmpeg
+      setProgress('Loading FFmpeg (first time may take a moment)...', 0);
+      await loadFFmpeg((p) => {
+        setProgress('Processing video...', p);
+      });
+
+      // Write input file
+      setProgress('Reading video file...', 0);
+      const inputName = 'input' + getExtension(selectedFile.name);
+      await ffmpeg.writeFile(inputName, await fetchFile(selectedFile));
+
+      // Extract frames
+      setProgress('Extracting frames...', 0);
+      // FFmpeg quality: 2 (best) to 31 (worst). Map 100%->2, 50%->31
+      const qscale = Math.round(2 + (100 - quality) * (29 / 50));
+      await ffmpeg.exec([
+        '-i', inputName,
+        '-vf', `fps=${fps}`,
+        '-q:v', `${qscale}`,
+        'frame_%05d.jpg'
+      ]);
+
+      // Read extracted frames
+      setProgress('Reading extracted frames...', 0.9);
+      const files = await ffmpeg.listDir('/');
+      const frameFiles = files
+        .filter((f: any) => f.name.startsWith('frame_') && f.name.endsWith('.jpg'))
+        .sort((a: any, b: any) => a.name.localeCompare(b.name));
+
+      for (let i = 0; i < frameFiles.length; i++) {
+        const data = await ffmpeg.readFile(frameFiles[i].name);
+        const blob = new Blob([data], { type: 'image/jpeg' });
+        const url = URL.createObjectURL(blob);
+        extractedFrames.push({ name: frameFiles[i].name, blob, url });
+        // Clean up the file from FFmpeg FS
+        await ffmpeg.deleteFile(frameFiles[i].name);
+      }
+
+      // Clean up input
+      await ffmpeg.deleteFile(inputName);
+
+      // Show results
+      setProgress('Done!', 1);
+      progressSection.classList.add('hidden');
+      showResults();
+
+    } catch (err: any) {
+      console.error(err);
+      progressText.textContent = `Error: ${err.message || 'Extraction failed'}`;
+      progressPct.textContent = '';
+      progressBar.style.width = '0%';
+    } finally {
+      btnExtract.disabled = false;
+      btnExtract.textContent = 'Extract Frames';
+      btnExtract.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+  });
+
+  function setProgress(text: string, pct: number) {
+    progressText.textContent = text;
+    const p = Math.round(pct * 100);
+    progressPct.textContent = `${p}%`;
+    progressBar.style.width = `${p}%`;
+  }
+
+  function getExtension(name: string): string {
+    const dot = name.lastIndexOf('.');
+    return dot >= 0 ? name.substring(dot) : '.mp4';
+  }
+
+  // --- Results ---
+  function showResults() {
+    if (extractedFrames.length === 0) {
+      progressSection.classList.remove('hidden');
+      progressText.textContent = 'No frames extracted. Try a different FPS or video file.';
+      progressPct.textContent = '';
+      return;
+    }
+
+    frameCount.textContent = String(extractedFrames.length);
+    resultsSection.classList.remove('hidden');
+
+    extractedFrames.forEach((frame, i) => {
+      const card = document.createElement('div');
+      card.className = 'relative group rounded-lg overflow-hidden border border-gray-700 bg-gray-900';
+
+      const img = document.createElement('img');
+      img.src = frame.url;
+      img.alt = `Frame ${i + 1}`;
+      img.className = 'w-full aspect-video object-cover';
+      img.loading = 'lazy';
+
+      const overlay = document.createElement('div');
+      overlay.className = 'absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center';
+
+      const label = document.createElement('span');
+      label.className = 'text-xs text-white bg-gray-800 px-2 py-1 rounded absolute bottom-1 left-1';
+      label.textContent = `#${i + 1}`;
+
+      card.appendChild(img);
+      card.appendChild(overlay);
+      card.appendChild(label);
+      framesGrid.appendChild(card);
+    });
+  }
+
+  // --- ZIP Download ---
+  btnDownloadZip.addEventListener('click', async () => {
+    if (extractedFrames.length === 0) return;
+    btnDownloadZip.disabled = true;
+    btnDownloadZip.textContent = 'Creating ZIP...';
+    btnDownloadZip.classList.add('opacity-50');
+
+    try {
+      await loadDeps();
+      const zip = new JSZip();
+      extractedFrames.forEach((frame) => {
+        zip.file(frame.name, frame.blob);
+      });
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      const baseName = selectedFile ? selectedFile.name.replace(/\.[^.]+$/, '') : 'video';
+      a.download = `${baseName}_frames.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to create ZIP file.');
+    } finally {
+      btnDownloadZip.disabled = false;
+      btnDownloadZip.textContent = 'Download ZIP';
+      btnDownloadZip.classList.remove('opacity-50');
+    }
+  });
+</script>
