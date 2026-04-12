@@ -1,0 +1,200 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Meta Tag Generator"
+  description="Generate SEO and Open Graph meta tags for your website instantly."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">Meta Tag Generator</h1>
+  <p class="text-gray-400 mb-8">Fill in the fields to generate SEO, Open Graph, and Twitter Card meta tags.</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Form -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-5">
+
+      <!-- Basic SEO -->
+      <div>
+        <h2 class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-3">Basic SEO</h2>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Page Title <span class="text-gray-600">(50–60 chars)</span></label>
+            <input id="f-title" type="text" placeholder="My Awesome Page"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+            <p id="title-count" class="text-xs text-gray-600 mt-0.5 text-right">0 / 60</p>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Description <span class="text-gray-600">(150–160 chars)</span></label>
+            <textarea id="f-desc" rows="3" placeholder="A short description of this page..."
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+            <p id="desc-count" class="text-xs text-gray-600 mt-0.5 text-right">0 / 160</p>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Keywords <span class="text-gray-600">(comma separated)</span></label>
+            <input id="f-keywords" type="text" placeholder="seo, tools, generator"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Canonical URL</label>
+            <input id="f-canonical" type="url" placeholder="https://example.com/page"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex gap-3">
+            <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+              <input type="checkbox" id="f-robots-index" checked class="accent-indigo-500" /> Index
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+              <input type="checkbox" id="f-robots-follow" checked class="accent-indigo-500" /> Follow
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Open Graph -->
+      <div>
+        <h2 class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-3">Open Graph</h2>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">OG Title</label>
+            <input id="f-og-title" type="text" placeholder="Defaults to page title"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">OG Image URL</label>
+            <input id="f-og-image" type="url" placeholder="https://example.com/og.png"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">OG Type</label>
+            <select id="f-og-type" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+              <option value="website">website</option>
+              <option value="article">article</option>
+              <option value="product">product</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Site Name</label>
+            <input id="f-og-site" type="text" placeholder="My Site"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Twitter -->
+      <div>
+        <h2 class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-3">Twitter Card</h2>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Card Type</label>
+            <select id="f-tw-card" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+              <option value="summary_large_image">summary_large_image</option>
+              <option value="summary">summary</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Twitter Handle</label>
+            <input id="f-tw-site" type="text" placeholder="@yourhandle"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <button id="generate-btn"
+        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+        Generate Tags
+      </button>
+    </div>
+
+    <!-- Output -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Output</h2>
+        <button id="copy-btn" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">Copy</button>
+      </div>
+      <textarea id="output" readonly rows="28"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-3 text-green-400 text-xs font-mono focus:outline-none resize-none"
+        placeholder="Generated tags will appear here..."></textarea>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  function val(id: string): string {
+    const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    return el?.value?.trim() ?? '';
+  }
+  function checked(id: string): boolean {
+    return (document.getElementById(id) as HTMLInputElement)?.checked ?? false;
+  }
+  function tag(name: string, attrs: Record<string, string>): string {
+    const attrStr = Object.entries(attrs).map(([k, v]) => `  ${k}="${v}"`).join('\n');
+    return `<meta\n${attrStr}\n/>`;
+  }
+
+  // Character counters
+  document.getElementById('f-title')!.addEventListener('input', (e) => {
+    const len = (e.target as HTMLInputElement).value.length;
+    const el = document.getElementById('title-count')!;
+    el.textContent = `${len} / 60`;
+    el.className = `text-xs mt-0.5 text-right ${len > 60 ? 'text-red-400' : 'text-gray-600'}`;
+  });
+  document.getElementById('f-desc')!.addEventListener('input', (e) => {
+    const len = (e.target as HTMLTextAreaElement).value.length;
+    const el = document.getElementById('desc-count')!;
+    el.textContent = `${len} / 160`;
+    el.className = `text-xs mt-0.5 text-right ${len > 160 ? 'text-red-400' : 'text-gray-600'}`;
+  });
+
+  document.getElementById('generate-btn')!.addEventListener('click', () => {
+    const title = val('f-title');
+    const desc = val('f-desc');
+    const keywords = val('f-keywords');
+    const canonical = val('f-canonical');
+    const ogTitle = val('f-og-title') || title;
+    const ogImage = val('f-og-image');
+    const ogType = val('f-og-type');
+    const ogSite = val('f-og-site');
+    const twCard = val('f-tw-card');
+    const twSite = val('f-tw-site');
+    const index = checked('f-robots-index');
+    const follow = checked('f-robots-follow');
+
+    const lines: string[] = ['<!-- Primary Meta Tags -->'];
+    if (title) lines.push(`<title>${title}</title>`, tag('meta', { name: 'title', content: title }));
+    if (desc) lines.push(tag('meta', { name: 'description', content: desc }));
+    if (keywords) lines.push(tag('meta', { name: 'keywords', content: keywords }));
+    lines.push(tag('meta', { name: 'robots', content: `${index ? 'index' : 'noindex'}, ${follow ? 'follow' : 'nofollow'}` }));
+    if (canonical) lines.push(`<link rel="canonical" href="${canonical}" />`);
+
+    lines.push('', '<!-- Open Graph / Facebook -->');
+    lines.push(tag('meta', { property: 'og:type', content: ogType }));
+    if (canonical) lines.push(tag('meta', { property: 'og:url', content: canonical }));
+    if (ogTitle) lines.push(tag('meta', { property: 'og:title', content: ogTitle }));
+    if (desc) lines.push(tag('meta', { property: 'og:description', content: desc }));
+    if (ogImage) lines.push(tag('meta', { property: 'og:image', content: ogImage }));
+    if (ogSite) lines.push(tag('meta', { property: 'og:site_name', content: ogSite }));
+
+    lines.push('', '<!-- Twitter -->');
+    lines.push(tag('meta', { property: 'twitter:card', content: twCard }));
+    if (canonical) lines.push(tag('meta', { property: 'twitter:url', content: canonical }));
+    if (ogTitle) lines.push(tag('meta', { property: 'twitter:title', content: ogTitle }));
+    if (desc) lines.push(tag('meta', { property: 'twitter:description', content: desc }));
+    if (ogImage) lines.push(tag('meta', { property: 'twitter:image', content: ogImage }));
+    if (twSite) lines.push(tag('meta', { property: 'twitter:site', content: twSite }));
+
+    (document.getElementById('output') as HTMLTextAreaElement).value = lines.join('\n');
+  });
+
+  document.getElementById('copy-btn')!.addEventListener('click', () => {
+    const out = document.getElementById('output') as HTMLTextAreaElement;
+    if (!out.value) return;
+    navigator.clipboard.writeText(out.value);
+    const btn = document.getElementById('copy-btn')!;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+</script>

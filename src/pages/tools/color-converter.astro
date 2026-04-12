@@ -1,0 +1,201 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Color Picker & Converter"
+  description="Pick colors and convert between HEX, RGB, and HSL formats instantly."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">Color Picker & Converter</h1>
+  <p class="text-gray-400 mb-8">Pick a color and convert between HEX, RGB, and HSL formats.</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Picker + Preview -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-5">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Color Picker</h2>
+
+      <div class="flex items-center gap-4">
+        <input type="color" id="color-picker" value="#6366f1"
+          class="w-16 h-16 rounded-lg cursor-pointer border-0 bg-transparent" />
+        <div id="color-preview"
+          class="flex-1 h-16 rounded-lg border border-gray-700 transition-colors"
+          style="background-color: #6366f1;">
+        </div>
+      </div>
+
+      <!-- HEX -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">HEX</label>
+        <div class="flex gap-2">
+          <input id="hex-input" type="text" value="#6366f1"
+            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-indigo-500" />
+          <button data-copy="hex" class="copy-btn text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-3 rounded-lg transition-colors">Copy</button>
+        </div>
+      </div>
+
+      <!-- RGB -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">RGB</label>
+        <div class="flex gap-2">
+          <input id="rgb-input" type="text" value="rgb(99, 102, 241)"
+            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-indigo-500" />
+          <button data-copy="rgb" class="copy-btn text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-3 rounded-lg transition-colors">Copy</button>
+        </div>
+      </div>
+
+      <!-- HSL -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">HSL</label>
+        <div class="flex gap-2">
+          <input id="hsl-input" type="text" value="hsl(239, 84%, 67%)"
+            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-indigo-500" />
+          <button data-copy="hsl" class="copy-btn text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-3 rounded-lg transition-colors">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shades -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Shades & Tints</h2>
+      <p class="text-xs text-gray-500">Click any shade to copy its HEX value.</p>
+      <div id="shades-grid" class="grid grid-cols-5 gap-2"></div>
+
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mt-2">CSS Variables</h2>
+      <div class="relative">
+        <pre id="css-vars" class="bg-gray-800 rounded-lg p-3 text-xs font-mono text-green-400 overflow-x-auto"></pre>
+        <button id="copy-css" class="absolute top-2 right-2 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-2 py-1 rounded transition-colors">Copy</button>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const colorPicker = document.getElementById('color-picker') as HTMLInputElement;
+  const colorPreview = document.getElementById('color-preview')!;
+  const hexInput = document.getElementById('hex-input') as HTMLInputElement;
+  const rgbInput = document.getElementById('rgb-input') as HTMLInputElement;
+  const hslInput = document.getElementById('hsl-input') as HTMLInputElement;
+  const shadesGrid = document.getElementById('shades-grid')!;
+  const cssVars = document.getElementById('css-vars')!;
+  const copyCss = document.getElementById('copy-css')!;
+
+  function hexToRgb(hex: string): [number, number, number] {
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean;
+    const n = parseInt(full, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+        case g: h = ((b - r) / d + 2) / 6; break;
+        case b: h = ((r - g) / d + 4) / 6; break;
+      }
+    }
+    return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+  }
+
+  function rgbToHex(r: number, g: number, b: number): string {
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function hslToHex(h: number, s: number, l: number): string {
+    s /= 100; l /= 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return rgbToHex(Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255));
+  }
+
+  function updateFromHex(hex: string) {
+    const [r, g, b] = hexToRgb(hex);
+    const [h, s, l] = rgbToHsl(r, g, b);
+    rgbInput.value = `rgb(${r}, ${g}, ${b})`;
+    hslInput.value = `hsl(${h}, ${s}%, ${l}%)`;
+    colorPreview.style.backgroundColor = hex;
+    colorPicker.value = hex;
+    updateShades(h, s, l);
+    updateCssVars(hex, r, g, b, h, s, l);
+  }
+
+  function updateShades(h: number, s: number, l: number) {
+    const lightnesses = [95, 85, 70, 60, 50, 40, 30, 20, 12, 5];
+    shadesGrid.innerHTML = '';
+    lightnesses.forEach(shade => {
+      const hex = hslToHex(h, s, shade);
+      const btn = document.createElement('button');
+      btn.title = hex;
+      btn.style.backgroundColor = hex;
+      btn.className = 'h-10 rounded-lg border border-gray-700 hover:scale-105 transition-transform text-xs font-mono';
+      btn.style.color = shade > 50 ? '#111' : '#fff';
+      btn.textContent = shade + '%';
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(hex);
+        btn.textContent = '✓';
+        setTimeout(() => btn.textContent = shade + '%', 1200);
+      });
+      shadesGrid.appendChild(btn);
+    });
+  }
+
+  function updateCssVars(hex: string, r: number, g: number, b: number, h: number, s: number, l: number) {
+    cssVars.textContent = `--color: ${hex};\n--color-rgb: ${r}, ${g}, ${b};\n--color-hsl: ${h}, ${s}%, ${l}%;\n--color-alpha: rgba(${r}, ${g}, ${b}, 0.5);`;
+  }
+
+  colorPicker.addEventListener('input', () => {
+    hexInput.value = colorPicker.value;
+    updateFromHex(colorPicker.value);
+  });
+
+  hexInput.addEventListener('change', () => {
+    const hex = hexInput.value.trim();
+    if (/^#[0-9a-fA-F]{3,6}$/.test(hex)) updateFromHex(hex);
+  });
+
+  rgbInput.addEventListener('change', () => {
+    const m = rgbInput.value.match(/(\d+),\s*(\d+),\s*(\d+)/);
+    if (m) {
+      const hex = rgbToHex(+m[1], +m[2], +m[3]);
+      hexInput.value = hex;
+      updateFromHex(hex);
+    }
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = (btn as HTMLElement).dataset.copy;
+      const map: Record<string, HTMLInputElement> = { hex: hexInput, rgb: rgbInput, hsl: hslInput };
+      const val = map[type!]?.value;
+      if (val) {
+        navigator.clipboard.writeText(val);
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      }
+    });
+  });
+
+  copyCss.addEventListener('click', () => {
+    navigator.clipboard.writeText(cssVars.textContent || '');
+    copyCss.textContent = 'Copied!';
+    setTimeout(() => copyCss.textContent = 'Copy', 1500);
+  });
+
+  // Init
+  updateFromHex('#6366f1');
+</script>

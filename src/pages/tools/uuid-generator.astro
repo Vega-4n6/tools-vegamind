@@ -1,0 +1,151 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="UUID Generator"
+  description="Generate UUID v4 identifiers instantly in your browser. Bulk generation supported."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">UUID Generator</h1>
+  <p class="text-gray-400 mb-8">Generate cryptographically random UUID v4 identifiers.</p>
+
+  <div class="max-w-xl mx-auto flex flex-col gap-5">
+    <!-- Single -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Single UUID</h2>
+
+      <div class="flex items-center gap-3 mb-4">
+        <span id="uuid-output"
+          class="flex-1 font-mono text-base text-indigo-300 tracking-wider break-all select-all">
+        </span>
+        <button id="copy-single"
+          class="shrink-0 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-3 py-1.5 rounded-lg transition-colors">
+          Copy
+        </button>
+      </div>
+
+      <div class="flex gap-2 mb-4">
+        <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer select-none">
+          <input type="checkbox" id="opt-uppercase" class="accent-indigo-500" />
+          Uppercase
+        </label>
+        <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer select-none ml-4">
+          <input type="checkbox" id="opt-no-hyphens" class="accent-indigo-500" />
+          No hyphens
+        </label>
+      </div>
+
+      <button id="generate-btn"
+        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+        Generate UUID
+      </button>
+    </div>
+
+    <!-- Bulk -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Bulk Generate</h2>
+        <button id="copy-bulk" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">Copy All</button>
+      </div>
+
+      <div class="flex gap-2 items-center">
+        <input type="number" id="bulk-count" value="10" min="1" max="100"
+          class="w-20 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm focus:outline-none" />
+        <span class="text-gray-400 text-sm">UUIDs</span>
+        <button id="bulk-btn"
+          class="ml-auto bg-gray-700 hover:bg-gray-600 text-white text-sm py-1.5 px-4 rounded-lg transition-colors">
+          Generate
+        </button>
+      </div>
+
+      <textarea id="bulk-output" readonly rows="10"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none resize-none"
+        placeholder="Bulk UUIDs will appear here..."></textarea>
+    </div>
+
+    <!-- Validator -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-3">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Validate UUID</h2>
+      <input type="text" id="validate-input" placeholder="Paste a UUID to validate..."
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-indigo-500" />
+      <div id="validate-result" class="text-sm hidden"></div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  function generateUUID(): string {
+    return crypto.randomUUID();
+  }
+
+  function formatUUID(uuid: string): string {
+    const upper = (document.getElementById('opt-uppercase') as HTMLInputElement).checked;
+    const noHyphens = (document.getElementById('opt-no-hyphens') as HTMLInputElement).checked;
+    let result = uuid;
+    if (noHyphens) result = result.replace(/-/g, '');
+    if (upper) result = result.toUpperCase();
+    return result;
+  }
+
+  const uuidOutput = document.getElementById('uuid-output')!;
+  const generateBtn = document.getElementById('generate-btn')!;
+  const copySingle = document.getElementById('copy-single')!;
+  const bulkBtn = document.getElementById('bulk-btn')!;
+  const bulkOutput = document.getElementById('bulk-output') as HTMLTextAreaElement;
+  const bulkCount = document.getElementById('bulk-count') as HTMLInputElement;
+  const copyBulk = document.getElementById('copy-bulk')!;
+  const validateInput = document.getElementById('validate-input') as HTMLInputElement;
+  const validateResult = document.getElementById('validate-result')!;
+
+  function generate() {
+    uuidOutput.textContent = formatUUID(generateUUID());
+  }
+
+  generateBtn.addEventListener('click', generate);
+
+  document.getElementById('opt-uppercase')!.addEventListener('change', () => {
+    if (uuidOutput.textContent) generate();
+  });
+
+  document.getElementById('opt-no-hyphens')!.addEventListener('change', () => {
+    if (uuidOutput.textContent) generate();
+  });
+
+  copySingle.addEventListener('click', () => {
+    const val = uuidOutput.textContent || '';
+    if (!val) return;
+    navigator.clipboard.writeText(val);
+    copySingle.textContent = 'Copied!';
+    setTimeout(() => copySingle.textContent = 'Copy', 1500);
+  });
+
+  bulkBtn.addEventListener('click', () => {
+    const count = Math.min(100, Math.max(1, +bulkCount.value));
+    bulkOutput.value = Array.from({ length: count }, () => formatUUID(generateUUID())).join('\n');
+  });
+
+  copyBulk.addEventListener('click', () => {
+    if (!bulkOutput.value) return;
+    navigator.clipboard.writeText(bulkOutput.value);
+    copyBulk.textContent = 'Copied!';
+    setTimeout(() => copyBulk.textContent = 'Copy All', 1500);
+  });
+
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  validateInput.addEventListener('input', () => {
+    const val = validateInput.value.trim();
+    if (!val) { validateResult.classList.add('hidden'); return; }
+    const valid = UUID_RE.test(val);
+    validateResult.classList.remove('hidden');
+    validateResult.className = `text-sm px-3 py-2 rounded-lg ${valid ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}`;
+    validateResult.textContent = valid ? '✓ Valid UUID v4' : '✗ Invalid UUID format';
+  });
+
+  // Init
+  generate();
+</script>

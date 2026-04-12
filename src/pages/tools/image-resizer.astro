@@ -1,0 +1,180 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Image Resizer"
+  description="Resize images to any dimension instantly in your browser. No upload required."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">Image Resizer</h1>
+  <p class="text-gray-400 mb-8">Resize any image to custom dimensions. Runs entirely in your browser.</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Input -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Input</h2>
+
+      <div
+        id="drop-zone"
+        class="border-2 border-dashed border-gray-700 rounded-lg p-8 text-center cursor-pointer hover:border-indigo-500 transition-colors mb-4"
+      >
+        <p class="text-gray-400 text-sm">Drop an image here or <span class="text-indigo-400">click to browse</span></p>
+        <p class="text-gray-600 text-xs mt-1">PNG, JPG, WebP, GIF supported</p>
+        <input type="file" id="file-input" accept="image/*" class="hidden" />
+      </div>
+
+      <div id="preview-wrap" class="hidden mb-4">
+        <img id="preview" class="max-h-48 mx-auto rounded-lg object-contain" />
+        <p id="original-info" class="text-xs text-gray-500 text-center mt-2"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Width (px)</label>
+          <input id="width-input" type="number" min="1" placeholder="e.g. 800"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Height (px)</label>
+          <input id="height-input" type="number" min="1" placeholder="e.g. 600"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-sm text-gray-400 mb-4 cursor-pointer select-none">
+        <input type="checkbox" id="lock-ratio" checked class="accent-indigo-500" />
+        Lock aspect ratio
+      </label>
+
+      <div class="mb-4">
+        <label class="block text-xs text-gray-400 mb-1">Output Format</label>
+        <select id="format-select" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg" selected>JPEG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+      </div>
+
+      <button id="resize-btn"
+        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        disabled>
+        Resize Image
+      </button>
+    </div>
+
+    <!-- Output -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Output</h2>
+      <div id="output-empty" class="text-gray-600 text-sm text-center py-16">Output will appear here</div>
+      <div id="output-wrap" class="hidden">
+        <img id="output-img" class="max-h-64 mx-auto rounded-lg object-contain mb-3" />
+        <p id="output-info" class="text-xs text-gray-500 text-center mb-4"></p>
+        <a id="download-btn"
+          class="block w-full text-center bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+          download="resized-image">
+          Download
+        </a>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const dropZone = document.getElementById('drop-zone')!;
+  const fileInput = document.getElementById('file-input') as HTMLInputElement;
+  const previewWrap = document.getElementById('preview-wrap')!;
+  const preview = document.getElementById('preview') as HTMLImageElement;
+  const originalInfo = document.getElementById('original-info')!;
+  const widthInput = document.getElementById('width-input') as HTMLInputElement;
+  const heightInput = document.getElementById('height-input') as HTMLInputElement;
+  const lockRatio = document.getElementById('lock-ratio') as HTMLInputElement;
+  const formatSelect = document.getElementById('format-select') as HTMLSelectElement;
+  const resizeBtn = document.getElementById('resize-btn') as HTMLButtonElement;
+  const outputEmpty = document.getElementById('output-empty')!;
+  const outputWrap = document.getElementById('output-wrap')!;
+  const outputImg = document.getElementById('output-img') as HTMLImageElement;
+  const outputInfo = document.getElementById('output-info')!;
+  const downloadBtn = document.getElementById('download-btn') as HTMLAnchorElement;
+
+  let originalImage: HTMLImageElement | null = null;
+  let originalW = 0, originalH = 0;
+  let ratio = 1;
+  let updatingDimensions = false;
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-indigo-500'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-indigo-500'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-indigo-500');
+    const file = e.dataTransfer?.files[0];
+    if (file) loadFile(file);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files?.[0]) loadFile(fileInput.files[0]); });
+
+  function loadFile(file: File) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        originalImage = img;
+        originalW = img.naturalWidth;
+        originalH = img.naturalHeight;
+        ratio = originalW / originalH;
+        preview.src = e.target!.result as string;
+        previewWrap.classList.remove('hidden');
+        originalInfo.textContent = `${originalW} × ${originalH}px · ${(file.size / 1024).toFixed(1)} KB`;
+        widthInput.value = String(originalW);
+        heightInput.value = String(originalH);
+        resizeBtn.disabled = false;
+      };
+      img.src = e.target!.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  widthInput.addEventListener('input', () => {
+    if (lockRatio.checked && !updatingDimensions && widthInput.value) {
+      updatingDimensions = true;
+      heightInput.value = Math.round(parseInt(widthInput.value) / ratio).toString();
+      updatingDimensions = false;
+    }
+  });
+
+  heightInput.addEventListener('input', () => {
+    if (lockRatio.checked && !updatingDimensions && heightInput.value) {
+      updatingDimensions = true;
+      widthInput.value = Math.round(parseInt(heightInput.value) * ratio).toString();
+      updatingDimensions = false;
+    }
+  });
+
+  resizeBtn.addEventListener('click', () => {
+    if (!originalImage) return;
+    const w = parseInt(widthInput.value) || originalW;
+    const h = parseInt(heightInput.value) || originalH;
+    const format = formatSelect.value;
+    const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(originalImage, 0, 0, w, h);
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      outputImg.src = url;
+      outputInfo.textContent = `${w} × ${h}px · ${(blob.size / 1024).toFixed(1)} KB`;
+      downloadBtn.href = url;
+      downloadBtn.download = `resized.${ext}`;
+      outputEmpty.classList.add('hidden');
+      outputWrap.classList.remove('hidden');
+    }, format, 0.92);
+  });
+</script>

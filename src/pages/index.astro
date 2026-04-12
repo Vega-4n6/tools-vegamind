@@ -2,38 +2,156 @@
 import Layout from '../layouts/Layout.astro';
 import ToolCard from '../components/ToolCard.astro';
 
-const tools = [
+const categories = [
   {
-    title: 'Base64 Encode / Decode',
-    description: 'Encode text or files to Base64 and decode Base64 strings instantly in your browser.',
-    href: '/tools/base64',
-    icon: '🔤',
-    tag: 'Encoding',
+    name: 'Image & Media',
+    icon: '🖼️',
+    tools: [
+      {
+        title: 'Image Resizer',
+        description: 'Resize images to any custom dimension. Preserves quality, runs entirely in your browser.',
+        href: '/tools/image-resizer',
+        icon: '↔️',
+        tag: 'Image',
+      },
+      {
+        title: 'Image Compressor',
+        description: 'Reduce image file size with a quality slider. Supports JPEG, PNG, and WebP.',
+        href: '/tools/image-compressor',
+        icon: '🗜️',
+        tag: 'Image',
+      },
+      {
+        title: 'Video to JPG',
+        description: 'Extract frames from video files as JPG images. Adjust FPS and quality, then download as ZIP.',
+        href: '/tools/video-to-jpg',
+        icon: '🎬',
+        tag: 'Converter',
+      },
+    ],
   },
   {
-    title: 'Video to JPG',
-    description: 'Extract frames from video files as JPG images. Adjust FPS and quality, then download as ZIP.',
-    href: '/tools/video-to-jpg',
-    icon: '🎬',
-    tag: 'Converter',
+    name: 'Text & Encoding',
+    icon: '🔤',
+    tools: [
+      {
+        title: 'Base64 Encode / Decode',
+        description: 'Encode text or files to Base64 and decode Base64 strings instantly.',
+        href: '/tools/base64',
+        icon: '🔤',
+        tag: 'Encoding',
+      },
+      {
+        title: 'URL Encode / Decode',
+        description: 'Encode special characters in URLs or decode percent-encoded strings.',
+        href: '/tools/url-encode-decode',
+        icon: '🔗',
+        tag: 'Encoding',
+      },
+      {
+        title: 'JSON Formatter & Validator',
+        description: 'Beautify, validate, or minify JSON with syntax hints and stats.',
+        href: '/tools/json-formatter',
+        icon: '{}',
+        tag: 'Formatter',
+      },
+    ],
+  },
+  {
+    name: 'CSS & Design',
+    icon: '🎨',
+    tools: [
+      {
+        title: 'Color Picker & Converter',
+        description: 'Pick any color and convert between HEX, RGB, and HSL. Includes shades and CSS variables.',
+        href: '/tools/color-converter',
+        icon: '🎨',
+        tag: 'Color',
+      },
+      {
+        title: 'CSS Gradient Generator',
+        description: 'Build linear or radial CSS gradients visually with custom color stops.',
+        href: '/tools/css-gradient',
+        icon: '🌈',
+        tag: 'CSS',
+      },
+    ],
+  },
+  {
+    name: 'Developer Utilities',
+    icon: '⚙️',
+    tools: [
+      {
+        title: 'Password Generator',
+        description: 'Generate strong, random passwords with custom length and character sets.',
+        href: '/tools/password-generator',
+        icon: '🔐',
+        tag: 'Security',
+      },
+      {
+        title: 'UUID Generator',
+        description: 'Generate UUID v4 identifiers. Supports bulk generation and validation.',
+        href: '/tools/uuid-generator',
+        icon: '🆔',
+        tag: 'Generator',
+      },
+    ],
+  },
+  {
+    name: 'Meta & SEO',
+    icon: '📊',
+    tools: [
+      {
+        title: 'Meta Tag Generator',
+        description: 'Generate SEO, Open Graph, and Twitter Card meta tags for your pages.',
+        href: '/tools/meta-tag-generator',
+        icon: '🏷️',
+        tag: 'SEO',
+      },
+      {
+        title: 'OG Image Preview',
+        description: 'Preview how your page looks when shared on Facebook, Twitter, LinkedIn, and Slack.',
+        href: '/tools/og-preview',
+        icon: '👁️',
+        tag: 'SEO',
+      },
+    ],
   },
 ];
+
+const totalTools = categories.reduce((sum, c) => sum + c.tools.length, 0);
 ---
 
 <Layout
   title="Free Developer Tools"
-  description="Fast, free, browser-based tools for developers. No sign-up. No data sent to servers. Everything runs locally."
+  description="Fast, free, browser-based tools for developers and designers. No sign-up required."
 >
   <div class="mb-10">
-    <h1 class="text-3xl font-bold text-white mb-3">Free Developer Tools</h1>
-    <p class="text-gray-400 text-lg">
-      Fast, free, and private. All tools run entirely in your browser — nothing is sent to any server.
+    <div class="flex items-center gap-3 mb-3">
+      <h1 class="text-3xl font-bold text-white">Free Developer Tools</h1>
+      <span class="text-xs bg-indigo-900 text-indigo-300 px-2.5 py-1 rounded-full font-semibold">{totalTools} tools</span>
+    </div>
+    <p class="text-gray-400 text-lg">Fast, free tools for developers and designers.</p>
+    <p class="text-xs text-gray-600 mt-1 flex items-center gap-1.5">
+      <span class="inline-block w-1.5 h-1.5 rounded-full bg-green-500"></span>
+      Everything runs locally in your browser — nothing is sent to any server.
     </p>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-    {tools.map((tool) => (
-      <ToolCard {...tool} />
+  <div class="flex flex-col gap-10">
+    {categories.map((category) => (
+      <section>
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-lg">{category.icon}</span>
+          <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">{category.name}</h2>
+          <div class="flex-1 h-px bg-gray-800 ml-2"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {category.tools.map((tool) => (
+            <ToolCard {...tool} />
+          ))}
+        </div>
+      </section>
     ))}
   </div>
 </Layout>

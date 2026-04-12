@@ -1,0 +1,184 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="OG Image Preview"
+  description="Preview how your page looks when shared on Facebook, Twitter, LinkedIn and Slack."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">OG Image Preview</h1>
+  <p class="text-gray-400 mb-8">Preview how your page looks when shared on social platforms.</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Form -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-4">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Page Details</h2>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Title</label>
+        <input id="f-title" type="text" placeholder="My Awesome Page"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Description</label>
+        <textarea id="f-desc" rows="3" placeholder="A short description..."
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Image URL</label>
+        <input id="f-image" type="url" placeholder="https://example.com/og.png"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Site Name / Domain</label>
+        <input id="f-site" type="text" placeholder="example.com"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Or upload OG image</label>
+        <input type="file" id="f-file" accept="image/*"
+          class="w-full text-xs text-gray-400 file:bg-gray-700 file:border-0 file:text-gray-300 file:px-3 file:py-1.5 file:rounded-lg file:mr-3 file:cursor-pointer cursor-pointer" />
+      </div>
+
+      <button id="preview-btn"
+        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+        Preview
+      </button>
+    </div>
+
+    <!-- Previews -->
+    <div class="flex flex-col gap-4">
+      <!-- Platform tabs -->
+      <div class="flex gap-1 bg-gray-900 border border-gray-800 rounded-xl p-1">
+        {['Facebook', 'Twitter', 'LinkedIn', 'Slack'].map((p, i) => (
+          <button data-platform={p.toLowerCase()} class={`platform-tab flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${i === 0 ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'}`}>
+            {p}
+          </button>
+        ))}
+      </div>
+
+      <!-- Facebook -->
+      <div id="preview-facebook" class="platform-preview bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+        <div id="fb-img-wrap" class="bg-gray-800 h-52 flex items-center justify-center text-gray-600 text-sm">
+          No image set
+        </div>
+        <div class="p-3 bg-gray-850 border-t border-gray-800" style="background: #1e2227;">
+          <p id="fb-site" class="text-xs text-gray-500 uppercase mb-0.5"></p>
+          <p id="fb-title" class="text-sm font-semibold text-white mb-0.5">Page Title</p>
+          <p id="fb-desc" class="text-xs text-gray-400 line-clamp-2">Description will appear here.</p>
+        </div>
+      </div>
+
+      <!-- Twitter -->
+      <div id="preview-twitter" class="platform-preview hidden bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+        <div id="tw-img-wrap" class="bg-gray-800 h-52 flex items-center justify-center text-gray-600 text-sm">
+          No image set
+        </div>
+        <div class="p-3 border-t border-gray-800">
+          <p id="tw-title" class="text-sm font-semibold text-white mb-0.5">Page Title</p>
+          <p id="tw-desc" class="text-xs text-gray-400 mb-1 line-clamp-2">Description will appear here.</p>
+          <p id="tw-site" class="text-xs text-gray-500"></p>
+        </div>
+      </div>
+
+      <!-- LinkedIn -->
+      <div id="preview-linkedin" class="platform-preview hidden bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+        <div id="li-img-wrap" class="bg-gray-800 h-40 flex items-center justify-center text-gray-600 text-sm">
+          No image set
+        </div>
+        <div class="p-3 border-t border-gray-800">
+          <p id="li-title" class="text-sm font-semibold text-white mb-0.5">Page Title</p>
+          <p id="li-site" class="text-xs text-gray-500"></p>
+        </div>
+      </div>
+
+      <!-- Slack -->
+      <div id="preview-slack" class="platform-preview hidden bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="border-l-4 border-indigo-500 pl-3 flex gap-3">
+          <div class="flex-1">
+            <p id="sl-site" class="text-xs text-gray-400 mb-0.5 font-semibold"></p>
+            <p id="sl-title" class="text-sm font-semibold text-indigo-300 mb-0.5">Page Title</p>
+            <p id="sl-desc" class="text-xs text-gray-400 line-clamp-3 mb-2">Description will appear here.</p>
+          </div>
+          <div id="sl-img-wrap" class="w-20 h-20 bg-gray-800 rounded flex items-center justify-center text-gray-600 text-xs shrink-0">
+            No img
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  let imageUrl = '';
+
+  document.getElementById('f-file')!.addEventListener('change', (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imageUrl = ev.target!.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function setImg(wrapId: string, src: string) {
+    const wrap = document.getElementById(wrapId)!;
+    if (src) {
+      wrap.innerHTML = `<img src="${src}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='Image failed to load'" />`;
+    } else {
+      wrap.textContent = 'No image set';
+    }
+  }
+
+  document.getElementById('preview-btn')!.addEventListener('click', () => {
+    const title = (document.getElementById('f-title') as HTMLInputElement).value.trim() || 'Page Title';
+    const desc = (document.getElementById('f-desc') as HTMLTextAreaElement).value.trim() || 'Description will appear here.';
+    const imgSrc = imageUrl || (document.getElementById('f-image') as HTMLInputElement).value.trim();
+    const site = (document.getElementById('f-site') as HTMLInputElement).value.trim();
+
+    // Facebook
+    document.getElementById('fb-title')!.textContent = title;
+    document.getElementById('fb-desc')!.textContent = desc;
+    document.getElementById('fb-site')!.textContent = site.toUpperCase();
+    setImg('fb-img-wrap', imgSrc);
+
+    // Twitter
+    document.getElementById('tw-title')!.textContent = title;
+    document.getElementById('tw-desc')!.textContent = desc;
+    document.getElementById('tw-site')!.textContent = site;
+    setImg('tw-img-wrap', imgSrc);
+
+    // LinkedIn
+    document.getElementById('li-title')!.textContent = title;
+    document.getElementById('li-site')!.textContent = site;
+    setImg('li-img-wrap', imgSrc);
+
+    // Slack
+    document.getElementById('sl-title')!.textContent = title;
+    document.getElementById('sl-desc')!.textContent = desc;
+    document.getElementById('sl-site')!.textContent = site;
+    setImg('sl-img-wrap', imgSrc);
+  });
+
+  // Platform tabs
+  document.querySelectorAll('.platform-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const platform = (tab as HTMLElement).dataset.platform!;
+      document.querySelectorAll('.platform-tab').forEach(t => {
+        t.className = 'platform-tab flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors text-gray-400 hover:text-white';
+      });
+      tab.className = 'platform-tab flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-indigo-600 text-white';
+      document.querySelectorAll('.platform-preview').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`preview-${platform}`)!.classList.remove('hidden');
+    });
+  });
+</script>

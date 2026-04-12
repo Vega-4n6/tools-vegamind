@@ -1,0 +1,209 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="CSS Gradient Generator"
+  description="Generate beautiful CSS gradients visually. Copy the CSS code instantly."
+>
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-indigo-400 transition-colors">← All Tools</a>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white mb-1">CSS Gradient Generator</h1>
+  <p class="text-gray-400 mb-8">Build linear or radial gradients visually and copy the CSS.</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Controls -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col gap-5">
+      <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Settings</h2>
+
+      <!-- Type -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-2">Type</label>
+        <div class="flex gap-2">
+          <button data-type="linear" id="type-linear"
+            class="type-btn flex-1 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white transition-colors">
+            Linear
+          </button>
+          <button data-type="radial" id="type-radial"
+            class="type-btn flex-1 py-2 rounded-lg text-sm font-semibold bg-gray-700 text-gray-300 hover:bg-gray-600 transition-colors">
+            Radial
+          </button>
+        </div>
+      </div>
+
+      <!-- Direction (linear only) -->
+      <div id="direction-wrap">
+        <label class="block text-xs text-gray-400 mb-2">Direction: <span id="angle-label">135°</span></label>
+        <input type="range" id="angle-slider" min="0" max="360" value="135"
+          class="w-full accent-indigo-500" />
+        <div class="grid grid-cols-4 gap-1 mt-2">
+          {['to right', 'to bottom', 'to bottom right', 'to top right'].map(d => (
+            <button data-dir={d} class="dir-btn text-xs bg-gray-800 hover:bg-gray-700 text-gray-400 py-1 px-2 rounded transition-colors">{d}</button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Color Stops -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs text-gray-400">Color Stops</label>
+          <button id="add-stop" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">+ Add Stop</button>
+        </div>
+        <div id="stops-list" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Preview + Output -->
+    <div class="flex flex-col gap-6">
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+        <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Preview</h2>
+        <div id="preview" class="h-40 rounded-xl border border-gray-700 transition-all duration-300"></div>
+      </div>
+
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">CSS Output</h2>
+          <button id="copy-btn" class="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">Copy</button>
+        </div>
+        <pre id="css-output" class="bg-gray-800 rounded-lg p-3 text-xs font-mono text-green-400 overflow-x-auto whitespace-pre-wrap"></pre>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  let gradientType = 'linear';
+  let angle = 135;
+  let direction = '';
+
+  interface Stop { color: string; position: number; }
+  let stops: Stop[] = [
+    { color: '#6366f1', position: 0 },
+    { color: '#a855f7', position: 100 },
+  ];
+
+  const preview = document.getElementById('preview')!;
+  const cssOutput = document.getElementById('css-output')!;
+  const stopsList = document.getElementById('stops-list')!;
+  const angleSlider = document.getElementById('angle-slider') as HTMLInputElement;
+  const angleLabel = document.getElementById('angle-label')!;
+  const directionWrap = document.getElementById('direction-wrap')!;
+  const copyBtn = document.getElementById('copy-btn')!;
+
+  function renderStops() {
+    stopsList.innerHTML = '';
+    stops.forEach((stop, i) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.innerHTML = `
+        <input type="color" value="${stop.color}" data-i="${i}" class="stop-color w-10 h-8 rounded cursor-pointer border-0 bg-transparent" />
+        <input type="text" value="${stop.color}" data-i="${i}" class="stop-hex w-24 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs font-mono focus:outline-none focus:border-indigo-500" />
+        <input type="number" value="${stop.position}" min="0" max="100" data-i="${i}" class="stop-pos w-16 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none focus:border-indigo-500" />
+        <span class="text-gray-600 text-xs">%</span>
+        ${stops.length > 2 ? `<button data-i="${i}" class="stop-remove text-gray-600 hover:text-red-400 text-lg leading-none transition-colors">×</button>` : ''}
+      `;
+      stopsList.appendChild(row);
+    });
+
+    stopsList.querySelectorAll('.stop-color').forEach(el => {
+      el.addEventListener('input', (e) => {
+        const i = +(el as HTMLElement).dataset.i!;
+        stops[i].color = (e.target as HTMLInputElement).value;
+        const hexEl = stopsList.querySelector(`.stop-hex[data-i="${i}"]`) as HTMLInputElement;
+        if (hexEl) hexEl.value = stops[i].color;
+        update();
+      });
+    });
+
+    stopsList.querySelectorAll('.stop-hex').forEach(el => {
+      el.addEventListener('change', (e) => {
+        const i = +(el as HTMLElement).dataset.i!;
+        const val = (e.target as HTMLInputElement).value;
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+          stops[i].color = val;
+          const colorEl = stopsList.querySelector(`.stop-color[data-i="${i}"]`) as HTMLInputElement;
+          if (colorEl) colorEl.value = val;
+          update();
+        }
+      });
+    });
+
+    stopsList.querySelectorAll('.stop-pos').forEach(el => {
+      el.addEventListener('input', (e) => {
+        const i = +(el as HTMLElement).dataset.i!;
+        stops[i].position = +(e.target as HTMLInputElement).value;
+        update();
+      });
+    });
+
+    stopsList.querySelectorAll('.stop-remove').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = +(el as HTMLElement).dataset.i!;
+        stops.splice(i, 1);
+        renderStops();
+        update();
+      });
+    });
+  }
+
+  function buildGradient(): string {
+    const stopsStr = stops
+      .sort((a, b) => a.position - b.position)
+      .map(s => `${s.color} ${s.position}%`)
+      .join(', ');
+    if (gradientType === 'radial') {
+      return `radial-gradient(circle, ${stopsStr})`;
+    }
+    const dir = direction || `${angle}deg`;
+    return `linear-gradient(${dir}, ${stopsStr})`;
+  }
+
+  function update() {
+    const grad = buildGradient();
+    preview.style.background = grad;
+    cssOutput.textContent = `background: ${grad};\nbackground: -webkit-${grad};`;
+  }
+
+  angleSlider.addEventListener('input', () => {
+    angle = +angleSlider.value;
+    angleLabel.textContent = `${angle}°`;
+    direction = '';
+    update();
+  });
+
+  document.querySelectorAll('.dir-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      direction = (btn as HTMLElement).dataset.dir!;
+      update();
+    });
+  });
+
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gradientType = (btn as HTMLElement).dataset.type!;
+      document.getElementById('type-linear')!.className = 'type-btn flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ' +
+        (gradientType === 'linear' ? 'bg-indigo-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600');
+      document.getElementById('type-radial')!.className = 'type-btn flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ' +
+        (gradientType === 'radial' ? 'bg-indigo-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600');
+      directionWrap.style.display = gradientType === 'radial' ? 'none' : '';
+      update();
+    });
+  });
+
+  document.getElementById('add-stop')!.addEventListener('click', () => {
+    stops.push({ color: '#f59e0b', position: 50 });
+    renderStops();
+    update();
+  });
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(cssOutput.textContent || '');
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+  });
+
+  renderStops();
+  update();
+</script>
